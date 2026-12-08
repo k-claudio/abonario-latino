@@ -551,6 +551,7 @@ class ContextDialog(QDialog):
         parts.append(f'<p class="qcit">— {render.e(s.citation())}</p>')
         view.setHtml(page_html("".join(parts)))
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        buttons.button(QDialogButtonBox.Close).setText("Fechar")  # o Qt não traz a tradução
         copy = buttons.addButton("Copiar trecho", QDialogButtonBox.ActionRole)
         copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(f"{s.text}\n— {s.citation()}"))
         buttons.rejected.connect(self.reject)
@@ -677,6 +678,11 @@ class QuotesPanel(QWidget):
 
     def set_queries(self, form: str, lemma: str | None, forms: list[str], query: str = "") -> None:
         lemma = lemma or ""
+        if lemma != self.lemma and self.near_word.text():  # outro lema: o "perto de" recomeça vazio
+            self.near_word.blockSignals(True)
+            self.near_word.clear()
+            self.near_word.blockSignals(False)
+            self._near_key = ("", 0)
         self.form, self.lemma, self.forms, self.query = form, lemma, forms, query
         self.reload()
         multi = len(WORD_RE.findall(lemma)) > 1  # expressão: não há "outras formas"

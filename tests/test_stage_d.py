@@ -121,6 +121,32 @@ def test_two_lemmas_near(qt, database):
     assert "perto de" not in panel.tabs.tabText(1)
 
 
+def test_near_field_cleared_on_other_lemma(qt, database):
+    need_corpus(database)
+    from app.ui.main_window import QuotesPanel
+    panel = QuotesPanel(database)
+    open_word(qt, database, panel, "amor")
+    panel.near_word.setText("patria")
+    panel.near_word.editingFinished.emit()
+    wait(qt)
+    assert panel.all.near
+    open_word(qt, database, panel, "amoris")  # mesmo lema: o campo fica
+    assert panel.near_word.text() == "patria" and panel.all.near
+    open_word(qt, database, panel, "rosa")  # outro lema: o campo se esvazia
+    assert panel.near_word.text() == "" and panel.all.near is None
+    assert "perto de" not in panel.tabs.tabText(1)
+
+
+def test_context_dialog_close_in_portuguese(qt, database):
+    need_corpus(database)
+    from PySide6.QtWidgets import QPushButton
+    from app.ui.main_window import ContextDialog
+    s = database.sentences(["amor"], 0, 1)[0][0]
+    dlg = ContextDialog(database, s, {"amor"})  # guardada: senão o Qt a apaga antes da leitura
+    texts = {b.text() for b in dlg.findChildren(QPushButton)}
+    assert "Fechar" in texts and "Close" not in texts
+
+
 # -- concordância ----------------------------------------------------------------------------------
 def test_kwic_toggle(qt, database):
     need_corpus(database)
