@@ -14,12 +14,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import ROOT, check_disk, log
+from common import ROOT, WORK_DIR, check_disk, log
 from app import __version__
 
 ISS = ROOT / "build" / "abonario_latino.iss"
-APP_DIR = ROOT / "dist" / "AbonarioLatino"
-RELEASE = ROOT / "release"
+# com a pasta de trabalho (ABONARIO_LATINO_WORK), a montagem e o instalador ficam nela
+APP_DIR = (WORK_DIR or ROOT) / "dist" / "AbonarioLatino"
+RELEASE = (WORK_DIR or ROOT) / "release"
 APP_NAME = "Abonário Latino"
 
 

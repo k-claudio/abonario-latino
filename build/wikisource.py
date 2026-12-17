@@ -28,10 +28,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
 
-from common import CACHE, check_disk, log
+from common import CACHE, WORK_DIR, check_disk, log
 
 DIR = CACHE / "wikisource"
-TMP_DB = DIR / "ws_tmp.db"
+TMP_DB = (WORK_DIR or DIR) / "ws_tmp.db"
 KEEP_NS = {"0", "102", "104", "106"}
 MAX_TRANSLATION_YEAR = 1900
 

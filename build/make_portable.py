@@ -20,14 +20,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-from common import CACHE, DB_PATH, ROOT, check_disk, log
+from common import CACHE, DB_PATH, ROOT, WORK_DIR, check_disk, log
 from app import __version__
 
 SPEC = ROOT / "abonario_latino.spec"
-DIST = ROOT / "dist"
+# com a pasta de trabalho (ABONARIO_LATINO_WORK), a montagem e o .zip ficam nela
+DIST = (WORK_DIR or ROOT) / "dist"
 APP_DIR = DIST / "AbonarioLatino"
-WORK = CACHE / "pyinstaller"
-RELEASE = ROOT / "release"
+WORK = (WORK_DIR or CACHE) / "pyinstaller"
+RELEASE = (WORK_DIR or ROOT) / "release"
 
 LEIA_ME = """Abonário Latino {v} — dicionário latino com abonações (offline)
 

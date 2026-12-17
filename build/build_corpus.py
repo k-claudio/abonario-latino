@@ -2,7 +2,9 @@
 
 Fontes, nesta ordem:
 1. os textos lematizados da lascivaroma (lascivaroma.py): lema dado pelo contexto;
-2. a Wikisource latina (wikisource.py), só os autores que não estão na lascivaroma: lema dado
+2. as obras da digilibLT que a lascivaroma não traz (digiliblt.py, baixadas do site): lema dado
+   pelo léxico (WsMarker), com o mesmo filtro de língua da Wikisource;
+3. a Wikisource latina (wikisource.py), só os autores que não estão na lascivaroma: lema dado
    pelo léxico (WsMarker), e só os trechos com 60% ou mais de palavras latinas conhecidas.
 
 * Cada trecho recebe um número (rk), que é o rowid no índice de texto: o bloco do período da
@@ -28,6 +30,7 @@ from common import DB_PATH, check_disk, log
 from build_lexicon import load_normalizer
 from app.core.db import PERIOD_BLOCK, RK_BITS
 from app.core.textnorm import MAYBE, SURE, WORD_RE, normalize_token, skel2
+import digiliblt as dl
 import lascivaroma as lr
 import textproc
 import wikisource as ws
@@ -287,6 +290,27 @@ class WsMarker:
         return list(terms), vocab, (known / n if n else 0.0)
 
 
+def do_digiliblt(cw: CorpusWriter, wm: WsMarker) -> None:
+    """Obras da digilibLT baixadas do site, depois da lascivaroma e antes da Wikisource (um texto
+    repetido fica com a edição da digilibLT, que é mais cuidada)."""
+    stats: collections.Counter[str] = collections.Counter()
+    for w, units in dl.iter_works(limit=LIMIT):
+        aid = cw.author(w.author, w.birth, w.death)
+        wid = cw.work(dl.SOURCE, w.did, w.title, aid, w.period, w.year, w.ref)
+        for text, loc in units:
+            terms, vocab, share = wm.unit(text)
+            if share < MIN_KNOWN:
+                stats["trechos fora do filtro de língua"] += 1
+            elif cw.add_unit(wid, text, loc, terms, vocab):
+                stats["trechos novos"] += 1
+            else:
+                stats["trechos repetidos"] += 1
+        cw.end_work(wid)
+        stats["obras lidas"] += 1
+    cw.flush()
+    log("digilibLT OK: " + ", ".join(f"{k} {v}" for k, v in sorted(stats.items())))
+
+
 def do_wikisource(cw: CorpusWriter, wm: WsMarker) -> None:
     """Wikisource latina, depois da lascivaroma (os trechos repetidos ficam com a lascivaroma).
     Período da obra: na tradução, o ano da tradução; senão as datas do autor; senão o Annus, a
@@ -410,7 +434,10 @@ def build() -> None:
     do_lascivaroma(cw, marker)
     db.commit()
     freq = dict(db.execute("SELECT lemma, sum(n) FROM work_vocab GROUP BY lemma"))
-    do_wikisource(cw, WsMarker(normalizer, marker.base, freq, marker.form_stats))
+    wm = WsMarker(normalizer, marker.base, freq, marker.form_stats)
+    do_digiliblt(cw, wm)
+    db.commit()
+    do_wikisource(cw, wm)
     db.commit()
     finish(db, cw, normalizer)
     db.close()

@@ -12,7 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "cache"
 DATA = ROOT / "data"
-DB_PATH = DATA / "abonario_latino.db"
+# Pasta de trabalho opcional (ex.: em outro disco, quando falta espaço no C:): o banco e os
+# temporários grandes da construção ficam nela, e a checagem de espaço olha o disco dela.
+WORK_DIR = Path(os.environ["ABONARIO_LATINO_WORK"]) if os.environ.get("ABONARIO_LATINO_WORK") else None
+DB_PATH = (WORK_DIR or DATA) / "abonario_latino.db"
 # Cache do Abonário em português: só leitura (de lá vem o Wikcionário em português).
 ABONARIO_CACHE = ROOT.parent / "Abonario" / "cache"
 
@@ -26,8 +29,8 @@ def log(*args) -> None:
     print(time.strftime("%H:%M:%S"), *args, flush=True)
 
 
-def check_disk(path: Path = ROOT, min_free: int = MIN_FREE_BYTES) -> None:
-    free = shutil.disk_usage(path).free
+def check_disk(path: Path | None = None, min_free: int = MIN_FREE_BYTES) -> None:
+    free = shutil.disk_usage(path or WORK_DIR or ROOT).free
     if free < min_free:
         raise SystemExit(
             f"Espaço livre insuficiente: {free / 2**20:.0f} MB (mínimo {min_free / 2**20:.0f} MB)."

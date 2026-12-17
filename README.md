@@ -36,6 +36,7 @@ Requisitos: Windows 10 ou 11 de 64 bits e cerca de 1,6 GB livres.
 | Gramática | Allen & Greenough, edição do DCC | CC BY-SA 3.0 |
 | Variantes de grafia | Collatinus | GPL-3.0 |
 | Textos lematizados | lascivaroma/latin-lemmatized-texts | a licença de cada coleção |
+| Mais textos tardios | digilibLT (obras que a lascivaroma não traz) | CC BY-NC-SA |
 | Outros textos | Wikisource latina | domínio público / CC BY-SA |
 
 Parte dos textos é CC BY-NC-SA 4.0 (DigiLibLT e outras coleções). Por isso o programa é
@@ -54,14 +55,22 @@ repositório. Eles são gerados pelos scripts de `build/`, nesta ordem, com Pyth
    português sai do cache do Abonário em português (`../Abonario/cache`).
 2. `build_lexicon.py`: as formas e os lemas.
 3. `build_dictionary.py`: os verbetes e as citações do Lewis & Short.
-4. `build_corpus.py`: as abonações (cerca de 40 minutos).
+4. `build_corpus.py`: as abonações (cerca de 30 a 40 minutos). As obras da digilibLT são lidas
+   de `cache/digiliblt/DLTxxxxxx.xml`, baixadas uma a uma de
+   `https://digiliblt.it/teidocs/idno/DLTxxxxxx/format/xml` (só as que a lascivaroma não traz;
+   sem a pasta, essa parte é pulada).
 5. `build_cites.py`: liga as citações aos trechos. Rode de novo a cada reconstrução do corpus.
 6. `fetch_grammar.py` e `build_grammar.py`: a gramática.
 7. `finalize.py`: VACUUM e relatório.
 
-Depois do `finalize.py`, reconstruir o corpus exige rodar antes o `build_lexicon.py`.
+O `finalize.py` tira do banco o léxico de construção (`lexicon_known`) e o guarda em
+`cache/build_lexicon.db`. Para reconstruir o corpus depois disso, copie essa tabela de volta
+para o banco (ou rode de novo o `build_lexicon.py`).
 
 Para empacotar, rode `make_portable.py` (programa e .zip em `release/`) e depois
 `make_installer.py` (instalador, com o Inno Setup 6 ou 7).
+
+Com pouco espaço no disco do projeto, defina `ABONARIO_LATINO_WORK` com uma pasta em outro
+disco: o banco, os temporários grandes, a montagem e o instalador passam a ficar nela.
 
 Testes: `python -m pytest -q tests`.
